@@ -1,0 +1,14 @@
+version: 0.1
+projects:
+  - path: modules/aws-vpc/examples/basic
+    name: aws-vpc
+  - path: modules/aws-eks/examples/basic
+    name: aws-eks
+  - path: modules/aws-s3-secure/examples/basic
+    name: aws-s3-secure
+  - path: modules/azure-vnet/examples/basic
+    name: azure-vnet
+  - path: modules/azure-aks/examples/basic
+    name: azure-aks
+  - path: modules/azure-storage-secure/examples/basic
+    name: azure-storage-secure

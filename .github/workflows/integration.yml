@@ -1,0 +1,46 @@
+name: integration
+
+# Creates real cloud resources, so it only runs on demand or weekly,
+# and only when the repository has cloud credentials configured.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terratest:
+    runs-on: ubuntu-latest
+    if: vars.AWS_ROLE_ARN != '' || vars.AZURE_CLIENT_ID != ''
+    environment: integration
+    defaults:
+      run:
+        working-directory: test
+    env:
+      RUN_INTEGRATION: "true"
+      AWS_REGION: eu-west-2
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+      - name: AWS credentials via OIDC (no stored keys)
+        if: vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-west-2
+      - run: go mod tidy
+      - run: go test -v -count=1 -timeout 60m -run Integration ./...

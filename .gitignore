@@ -1,0 +1,14 @@
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*.tfvars
+!*.example.tfvars
+.infracost/
+test/go.sum.bak
+.DS_Store

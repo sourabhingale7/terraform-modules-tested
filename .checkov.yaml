@@ -1,0 +1,20 @@
+framework:
+  - terraform
+skip-path:
+  - /examples/
+quiet: true
+compact: true
+skip-check:
+  # Cross-region replication is a deployment decision, not a module default.
+  - CKV_AWS_144
+  # Event notifications are wired up by consumers of the bucket.
+  - CKV2_AWS_62
+  # Customer-managed keys for storage are opt-in via a separate key vault module.
+  - CKV2_AZURE_1
+  # Queue/table/file logging is out of scope; this module manages blob only.
+  - CKV_AZURE_33
+  # Node pool max pods and disk encryption set are set per environment.
+  - CKV_AZURE_168
+  - CKV_AZURE_117
+  # Host encryption needs a subscription feature flag; documented in README.
+  - CKV_AZURE_227

@@ -1,0 +1,55 @@
+name: infracost
+
+# Posts a cost estimate for every pull request that touches Terraform.
+# Needs an INFRACOST_API_KEY secret (free at infracost.io); skips otherwise.
+on:
+  pull_request:
+    paths:
+      - "modules/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  cost:
+    runs-on: ubuntu-latest
+    env:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+    steps:
+      - name: Skip when no API key
+        if: env.INFRACOST_API_KEY == ''
+        run: echo "INFRACOST_API_KEY not set; skipping cost estimate."
+
+      - uses: infracost/actions/setup@v3
+        if: env.INFRACOST_API_KEY != ''
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+
+      - name: Baseline from the target branch
+        if: env.INFRACOST_API_KEY != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+
+      - if: env.INFRACOST_API_KEY != ''
+        run: infracost breakdown --config-file=infracost.yml --format=json --out-file=/tmp/base.json
+
+      - if: env.INFRACOST_API_KEY != ''
+        uses: actions/checkout@v4
+
+      - name: Diff against the pull request
+        if: env.INFRACOST_API_KEY != ''
+        run: |
+          infracost diff --config-file=infracost.yml \
+            --compare-to=/tmp/base.json \
+            --format=json --out-file=/tmp/diff.json
+
+      - name: Comment on the pull request
+        if: env.INFRACOST_API_KEY != ''
+        run: |
+          infracost comment github --path=/tmp/diff.json \
+            --repo=$GITHUB_REPOSITORY \
+            --github-token=${{ github.token }} \
+            --pull-request=${{ github.event.pull_request.number }} \
+            --behavior=update
